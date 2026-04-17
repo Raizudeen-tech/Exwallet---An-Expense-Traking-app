@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Category, CreateCategoryDTO, UpdateCategoryDTO } from '../data/models';
+import { Category, CategoryType, CreateCategoryDTO, UpdateCategoryDTO } from '../data/models';
 import { CategoryRepository } from '../data/repositories/CategoryRepository';
 
 interface CategoryState {
@@ -13,6 +13,7 @@ interface CategoryState {
   updateCategory: (category: UpdateCategoryDTO) => Promise<void>;
   deleteCategory: (id: number) => Promise<void>;
   getCategoryExpenseCount: (id: number) => Promise<number>;
+  getCategoriesByType: (type: CategoryType) => Category[];
 }
 
 // Lazy-load repository to avoid database initialization issues
@@ -23,7 +24,7 @@ const getCategoryRepository = () => {
   return categoryRepository;
 };
 
-export const useCategoryStore = create<CategoryState>((set) => ({
+export const useCategoryStore = create<CategoryState>((set, get) => ({
   categories: [],
   loading: false,
   error: null,
@@ -97,5 +98,9 @@ export const useCategoryStore = create<CategoryState>((set) => ({
       console.error('Error getting expense count:', error);
       return 0;
     }
+  },
+
+  getCategoriesByType: (type: CategoryType) => {
+    return get().categories.filter((category) => category.type === type);
   },
 }));

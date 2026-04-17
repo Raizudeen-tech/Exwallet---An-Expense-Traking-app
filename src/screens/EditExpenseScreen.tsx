@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -59,6 +59,18 @@ export const EditExpenseScreen: React.FC<{ route: any; navigation: any }> = ({
     }
   }, [expenseId, expenses]);
 
+  const categoriesForType = useMemo(
+    () => categories.filter((category) => category.type === selectedType),
+    [categories, selectedType]
+  );
+
+  useEffect(() => {
+    const isCurrentCategoryValid = categoriesForType.some((category) => category.id === selectedCategory);
+    if (!isCurrentCategoryValid) {
+      setSelectedCategory(categoriesForType.length > 0 ? categoriesForType[0].id : null);
+    }
+  }, [categoriesForType, selectedCategory]);
+
   const showDatePicker = () => setDatePickerVisibility(true);
   const hideDatePicker = () => setDatePickerVisibility(false);
   const handleConfirm = (selectedDate: Date) => {
@@ -68,14 +80,22 @@ export const EditExpenseScreen: React.FC<{ route: any; navigation: any }> = ({
 
   const handleUpdate = async () => {
     if (!expense) return;
+    if (!selectedCategory) {
+      Alert.alert('Error', `Please select a ${selectedType} category`);
+      return;
+    }
+    if (!selectedAccount) {
+      Alert.alert('Error', 'Please select an account');
+      return;
+    }
 
     setLoading(true);
     try {
       await updateExpense({
         id: expense.id,
         amount: parseFloat(amount),
-        categoryId: selectedCategory!,
-        accountId: selectedAccount!,
+        categoryId: selectedCategory,
+        accountId: selectedAccount,
         note,
         date,
         type: selectedType,
@@ -122,6 +142,48 @@ export const EditExpenseScreen: React.FC<{ route: any; navigation: any }> = ({
 
       {/* Form fields copied from AddExpenseScreen and adapted for editing */}
       <View style={styles.section}>
+        <Text style={[styles.label, { color: theme.colors.text }]}>Type</Text>
+        <View style={styles.typeContainer}>
+          <TouchableOpacity
+            style={[
+              styles.typeButton,
+              { backgroundColor: theme.colors.surface },
+              selectedType === 'expense' && { backgroundColor: theme.colors.expense },
+            ]}
+            onPress={() => setSelectedType('expense')}
+          >
+            <Text
+              style={[
+                styles.typeText,
+                { color: theme.colors.text },
+                selectedType === 'expense' && { color: '#FFF' },
+              ]}
+            >
+              Expense
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.typeButton,
+              { backgroundColor: theme.colors.surface },
+              selectedType === 'income' && { backgroundColor: theme.colors.income },
+            ]}
+            onPress={() => setSelectedType('income')}
+          >
+            <Text
+              style={[
+                styles.typeText,
+                { color: theme.colors.text },
+                selectedType === 'income' && { color: '#FFF' },
+              ]}
+            >
+              Income
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.section}>
         <Text style={[styles.label, { color: theme.colors.text }]}>Amount</Text>
         <View style={[styles.amountContainer, { backgroundColor: theme.colors.surface }]}>
           <Text style={[styles.currencySymbol, { color: theme.colors.primary }]}>{currencySymbol}</Text>
@@ -137,7 +199,7 @@ export const EditExpenseScreen: React.FC<{ route: any; navigation: any }> = ({
       <View style={styles.section}>
         <Text style={[styles.label, { color: theme.colors.text }]}>Category</Text>
         <View style={styles.categoryContainer}>
-          {categories.map((category) => (
+          {categoriesForType.map((category) => (
             <TouchableOpacity
               key={category.id}
               style={[
@@ -255,6 +317,20 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: 20,
     marginBottom: 24,
+  },
+  typeContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  typeButton: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  typeText: {
+    fontSize: 15,
+    fontWeight: '600',
   },
   label: {
     fontSize: 16,

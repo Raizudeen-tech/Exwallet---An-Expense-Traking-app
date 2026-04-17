@@ -43,6 +43,8 @@ export const SettingsScreen: React.FC = () => {
     disableBiometric,
     useMaterial3,
     setMaterial3,
+    includePayablesInDisplayedBalance,
+    setIncludePayablesInDisplayedBalance,
   } = useSettingsStore();
 
   const { expenses } = useExpenseStore();
@@ -183,6 +185,20 @@ export const SettingsScreen: React.FC = () => {
           <Text style={[styles.settingLabel, { color: theme.colors.text }]}>Manage Accounts</Text>
           <Text style={[styles.settingValue, { color: theme.colors.primary }]}>{accounts.length} total</Text>
         </TouchableOpacity>
+        <View style={[styles.settingCard, { backgroundColor: theme.colors.surface }, theme.shadows.sm, { marginTop: 12 }]}>
+          <View style={styles.settingRow}>
+            <View style={styles.settingInfo}>
+              <Text style={[styles.settingLabel, { color: theme.colors.text }]}>Balance View Mode</Text>
+              <Text style={[styles.settingDescription, { color: theme.colors.textSecondary }]}>Include unsettled payables/receivables in displayed balance</Text>
+            </View>
+            <Switch
+              value={includePayablesInDisplayedBalance}
+              onValueChange={setIncludePayablesInDisplayedBalance}
+              trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+              thumbColor={includePayablesInDisplayedBalance ? '#FFF' : '#F4F3F4'}
+            />
+          </View>
+        </View>
       </View>
 
       {/* Appearance Section */}

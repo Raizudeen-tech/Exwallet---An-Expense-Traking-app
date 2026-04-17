@@ -33,10 +33,10 @@ export const seedDatabase = async (): Promise<void> => {
     }
 
     // Seed categories
-    const categoryIds: number[] = [];
+    const categoryIdMap = new Map<string, number>();
     for (const category of DEFAULT_CATEGORIES) {
       const id = await categoryRepo.create(category);
-      categoryIds.push(id);
+      categoryIdMap.set(category.name, id);
     }
 
     // Seed default account
@@ -53,30 +53,41 @@ export const seedDatabase = async (): Promise<void> => {
 
     const sampleExpenses = [
       // Income
-      { amount: 50000, categoryId: categoryIds[8], note: 'Monthly Salary', type: 'income' as const, daysAgo: 25 },
+      {
+        amount: 50000,
+        categoryName: 'Salary',
+        note: 'Monthly Salary',
+        type: 'income' as const,
+        daysAgo: 25,
+      },
       
       // Expenses
-      { amount: 1500, categoryId: categoryIds[0], note: 'Grocery shopping', type: 'expense' as const, daysAgo: 2 },
-      { amount: 250, categoryId: categoryIds[0], note: 'Restaurant dinner', type: 'expense' as const, daysAgo: 3 },
-      { amount: 500, categoryId: categoryIds[1], note: 'Fuel', type: 'expense' as const, daysAgo: 5 },
-      { amount: 200, categoryId: categoryIds[1], note: 'Uber ride', type: 'expense' as const, daysAgo: 7 },
-      { amount: 3000, categoryId: categoryIds[2], note: 'New shoes', type: 'expense' as const, daysAgo: 8 },
-      { amount: 800, categoryId: categoryIds[3], note: 'Movie tickets', type: 'expense' as const, daysAgo: 10 },
-      { amount: 2500, categoryId: categoryIds[4], note: 'Electricity bill', type: 'expense' as const, daysAgo: 12 },
-      { amount: 1500, categoryId: categoryIds[4], note: 'Internet bill', type: 'expense' as const, daysAgo: 12 },
-      { amount: 1000, categoryId: categoryIds[5], note: 'Medicine', type: 'expense' as const, daysAgo: 15 },
-      { amount: 5000, categoryId: categoryIds[6], note: 'Online course', type: 'expense' as const, daysAgo: 18 },
-      { amount: 12000, categoryId: categoryIds[7], note: 'Flight tickets', type: 'expense' as const, daysAgo: 20 },
-      { amount: 350, categoryId: categoryIds[0], note: 'Coffee and snacks', type: 'expense' as const, daysAgo: 1 },
-      { amount: 1200, categoryId: categoryIds[2], note: 'Books', type: 'expense' as const, daysAgo: 4 },
-      { amount: 450, categoryId: categoryIds[3], note: 'Spotify subscription', type: 'expense' as const, daysAgo: 6 },
+      { amount: 1500, categoryName: 'Food & Dining', note: 'Grocery shopping', type: 'expense' as const, daysAgo: 2 },
+      { amount: 250, categoryName: 'Food & Dining', note: 'Restaurant dinner', type: 'expense' as const, daysAgo: 3 },
+      { amount: 500, categoryName: 'Transportation', note: 'Fuel', type: 'expense' as const, daysAgo: 5 },
+      { amount: 200, categoryName: 'Transportation', note: 'Uber ride', type: 'expense' as const, daysAgo: 7 },
+      { amount: 3000, categoryName: 'Shopping', note: 'New shoes', type: 'expense' as const, daysAgo: 8 },
+      { amount: 800, categoryName: 'Entertainment', note: 'Movie tickets', type: 'expense' as const, daysAgo: 10 },
+      { amount: 2500, categoryName: 'Bills & Utilities', note: 'Electricity bill', type: 'expense' as const, daysAgo: 12 },
+      { amount: 1500, categoryName: 'Bills & Utilities', note: 'Internet bill', type: 'expense' as const, daysAgo: 12 },
+      { amount: 1000, categoryName: 'Healthcare', note: 'Medicine', type: 'expense' as const, daysAgo: 15 },
+      { amount: 5000, categoryName: 'Education', note: 'Online course', type: 'expense' as const, daysAgo: 18 },
+      { amount: 12000, categoryName: 'Travel', note: 'Flight tickets', type: 'expense' as const, daysAgo: 20 },
+      { amount: 350, categoryName: 'Food & Dining', note: 'Coffee and snacks', type: 'expense' as const, daysAgo: 1 },
+      { amount: 1200, categoryName: 'Shopping', note: 'Books', type: 'expense' as const, daysAgo: 4 },
+      { amount: 450, categoryName: 'Entertainment', note: 'Spotify subscription', type: 'expense' as const, daysAgo: 6 },
     ];
 
     for (const expense of sampleExpenses) {
+      const categoryId = categoryIdMap.get(expense.categoryName);
+      if (!categoryId) {
+        continue;
+      }
+
       const date = format(subDays(today, expense.daysAgo), 'yyyy-MM-dd');
       await expenseRepo.create({
         amount: expense.amount,
-        categoryId: expense.categoryId,
+        categoryId,
         accountId: accountId,
         note: expense.note,
         date: date,

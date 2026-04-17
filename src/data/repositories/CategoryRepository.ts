@@ -1,4 +1,4 @@
-import { Category, CreateCategoryDTO, UpdateCategoryDTO } from '../models';
+import { Category, CategoryType, CreateCategoryDTO, UpdateCategoryDTO } from '../models';
 import DatabaseService from '../database/DatabaseService';
 
 export class CategoryRepository {
@@ -6,11 +6,14 @@ export class CategoryRepository {
     return DatabaseService.getDatabase();
   }
 
-  async getAll(): Promise<Category[]> {
+  async getAll(type?: CategoryType): Promise<Category[]> {
     try {
-      const result = await this.db.getAllAsync<any>(
-        'SELECT * FROM categories ORDER BY name ASC'
-      );
+      const result = type
+        ? await this.db.getAllAsync<any>(
+            'SELECT * FROM categories WHERE type = ? ORDER BY name ASC',
+            [type]
+          )
+        : await this.db.getAllAsync<any>('SELECT * FROM categories ORDER BY type ASC, name ASC');
       return result.map(this.mapToCategory);
     } catch (error) {
       console.error('Error fetching categories:', error);
@@ -34,8 +37,8 @@ export class CategoryRepository {
   async create(category: CreateCategoryDTO): Promise<number> {
     try {
       const result = await this.db.runAsync(
-        'INSERT INTO categories (name, color, icon) VALUES (?, ?, ?)',
-        [category.name, category.color, category.icon]
+        'INSERT INTO categories (name, color, icon, type) VALUES (?, ?, ?, ?)',
+        [category.name, category.color, category.icon, category.type]
       );
       return result.lastInsertRowId;
     } catch (error) {
@@ -60,6 +63,10 @@ export class CategoryRepository {
       if (category.icon !== undefined) {
         updates.push('icon = ?');
         values.push(category.icon);
+      }
+      if (category.type !== undefined) {
+        updates.push('type = ?');
+        values.push(category.type);
       }
 
       if (updates.length === 0) return;
@@ -103,6 +110,7 @@ export class CategoryRepository {
       name: row.name,
       color: row.color,
       icon: row.icon,
+      type: row.type ?? 'expense',
       createdAt: row.created_at,
     };
   }

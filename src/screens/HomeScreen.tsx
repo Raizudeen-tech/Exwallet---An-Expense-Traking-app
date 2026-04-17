@@ -15,6 +15,7 @@ import { useExpenseStore } from '../stores/expenseStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useAccountStore } from '../stores/accountStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { usePayableStore } from '../stores/payableStore';
 import { ExpenseRepository } from '../data/repositories/ExpenseRepository';
 import DatabaseService from '../data/database/DatabaseService';
 import { getTheme } from '../constants/theme';
@@ -24,7 +25,8 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
   const { expenses, loading, deleteExpense } = useExpenseStore();
   const { categories } = useCategoryStore();
   const { accounts, totalBalance, fetchAccounts } = useAccountStore();
-  const { currency, theme: themeMode, useMaterial3 } = useSettingsStore();
+  const { currency, theme: themeMode, useMaterial3, includePayablesInDisplayedBalance } = useSettingsStore();
+  const { payables, fetchPayables } = usePayableStore();
   const { fetchExpenses } = useExpenseStore();
   const { fetchCategories } = useCategoryStore();
   const expenseRepo = useMemo(() => new ExpenseRepository(), []);
@@ -47,6 +49,7 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
     fetchExpenses();
     fetchCategories();
     fetchAccounts();
+    fetchPayables();
   }, []);
 
   useEffect(() => {
@@ -106,6 +109,31 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
     const account = accounts.find(a => a.id === selectedAccountId);
     return account?.balance ?? 0;
   }, [selectedAccountId, accounts, totalBalance]);
+
+  const payableAdjustment = useMemo(() => {
+    const unsettledEntries = payables.filter((entry) => !entry.isSettled);
+    const relevantEntries = selectedAccountId === 'all'
+      ? unsettledEntries
+      : unsettledEntries.filter((entry) => entry.accountId === selectedAccountId);
+
+    const totals = relevantEntries.reduce(
+      (acc, entry) => {
+        if (entry.type === 'payable') {
+          acc.payable += entry.amount;
+        } else {
+          acc.receivable += entry.amount;
+        }
+        return acc;
+      },
+      { payable: 0, receivable: 0 }
+    );
+
+    return totals;
+  }, [payables, selectedAccountId]);
+
+  const adjustedDisplayedBalance = useMemo(() => {
+    return displayedBalance + payableAdjustment.receivable - payableAdjustment.payable;
+  }, [displayedBalance, payableAdjustment]);
 
   const displayedAccountName = useMemo(() => {
     if (selectedAccountId === 'all') {
@@ -182,9 +210,17 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
           <Text style={styles.balanceLabel}>{displayedAccountName}</Text>
           <Text style={styles.balanceToggleHint}>(Tap to switch)</Text>
         </View>
-        <Text style={styles.balanceAmount}>
-          {formatCurrency(displayedBalance, currencySymbol)}
+        <Text style={styles.balanceModeText}>
+          {includePayablesInDisplayedBalance ? 'Adjusted with Payables' : 'Base Balance'}
         </Text>
+        <Text style={styles.balanceAmount}>
+          {formatCurrency(includePayablesInDisplayedBalance ? adjustedDisplayedBalance : displayedBalance, currencySymbol)}
+        </Text>
+        {includePayablesInDisplayedBalance && (
+          <Text style={styles.adjustmentText}>
+            +Receivable {formatCurrency(payableAdjustment.receivable, currencySymbol)} | -Payable {formatCurrency(payableAdjustment.payable, currencySymbol)}
+          </Text>
+        )}
         <View style={styles.balanceRow}>
           <View style={styles.balanceItem}>
             <Text style={styles.balanceItemLabel}>Income</Text>
@@ -303,11 +339,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     opacity: 0.7,
   },
+  balanceModeText: {
+    color: '#FFF',
+    fontSize: 12,
+    opacity: 0.85,
+    marginTop: 8,
+  },
   balanceAmount: {
     color: '#FFF',
     fontSize: 36,
     fontWeight: '700',
-    marginTop: 8,
+    marginTop: 4,
+  },
+  adjustmentText: {
+    color: '#FFF',
+    fontSize: 12,
+    marginTop: 6,
+    opacity: 0.85,
   },
   balanceRow: {
     flexDirection: 'row',

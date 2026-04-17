@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomeScreen } from '../screens/HomeScreen';
 import { AddExpenseScreen } from '../screens/AddExpenseScreen';
-import { CategoriesScreen } from '../screens/CategoriesScreen';
+import { PayablesScreen } from '../screens/PayablesScreen';
 import { StatsScreen } from '../screens/StatsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AccountsScreen } from '../screens/AccountsScreen';
@@ -18,6 +18,7 @@ import { useExpenseStore } from '../stores/expenseStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useAccountStore } from '../stores/accountStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { usePayableStore } from '../stores/payableStore';
 
 import DatabaseService from '../data/database/DatabaseService';
 import { seedDefaultCategories } from '../utils/seedData';
@@ -44,8 +45,8 @@ const MainTabs = () => {
             iconName = focused ? 'add-circle' : 'add-circle-outline';
           } else if (route.name === 'Stats') {
             iconName = focused ? 'stats-chart' : 'stats-chart-outline';
-          } else if (route.name === 'Categories') {
-            iconName = focused ? 'grid' : 'grid-outline';
+          } else if (route.name === 'Payables') {
+            iconName = focused ? 'swap-horizontal' : 'swap-horizontal-outline';
           } else if (route.name === 'Settings') {
             iconName = focused ? 'settings' : 'settings-outline';
           }
@@ -67,7 +68,7 @@ const MainTabs = () => {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Stats" component={StatsScreen} />
       <Tab.Screen name="Add" component={AddExpenseScreen} options={{ title: 'Add' }} />
-      <Tab.Screen name="Categories" component={CategoriesScreen} />
+      <Tab.Screen name="Payables" component={PayablesScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );
@@ -78,6 +79,7 @@ export const AppNavigator = () => {
   const { fetchExpenses } = useExpenseStore();
   const { fetchCategories } = useCategoryStore();
   const { fetchAccounts } = useAccountStore();
+  const { fetchPayables } = usePayableStore();
   const { theme: themeMode, useMaterial3 } = useSettingsStore();
   const colorScheme = useColorScheme();
   const resolvedTheme = themeMode === 'system' ? colorScheme : themeMode;
@@ -103,13 +105,14 @@ export const AppNavigator = () => {
         await fetchCategories();
         await fetchAccounts();
         await fetchExpenses();
+        await fetchPayables();
         setIsInitialized(true);
       } catch (error) {
         console.error('Error initializing app:', error);
       }
     };
     initializeApp();
-  }, [fetchCategories, fetchAccounts, fetchExpenses]);
+  }, [fetchCategories, fetchAccounts, fetchExpenses, fetchPayables]);
 
   if (!isInitialized) {
     return (
@@ -125,7 +128,7 @@ export const AppNavigator = () => {
         <Stack.Screen name="Main" component={MainTabs} />
         <Stack.Screen name="AddExpense" component={AddExpenseScreen} />
         <Stack.Screen name="EditExpense" component={EditExpenseScreen} />
-        <Stack.Screen name="Categories" component={CategoriesScreen} />
+        <Stack.Screen name="Payables" component={PayablesScreen} />
         <Stack.Screen name="Accounts" component={AccountsScreen} />
       </Stack.Navigator>
     </NavigationContainer>

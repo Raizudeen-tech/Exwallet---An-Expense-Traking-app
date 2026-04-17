@@ -9,6 +9,7 @@ interface AppSettings {
   isBiometricEnabled: boolean;
   pinCode: string | null;
   useMaterial3: boolean; // Material 3 Expressive Theming toggle
+  includePayablesInDisplayedBalance: boolean;
 }
 
 interface SettingsState extends AppSettings {
@@ -21,6 +22,7 @@ interface SettingsState extends AppSettings {
   enableBiometric: () => void;
   disableBiometric: () => void;
   setMaterial3: (enabled: boolean) => void;
+  setIncludePayablesInDisplayedBalance: (enabled: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -32,6 +34,7 @@ export const useSettingsStore = create<SettingsState>()(
       isBiometricEnabled: false,
       pinCode: null,
       useMaterial3: false, // Material 3 disabled by default
+      includePayablesInDisplayedBalance: false,
 
       setCurrency: (currency: string) => set({ currency }),
       
@@ -53,6 +56,9 @@ export const useSettingsStore = create<SettingsState>()(
       disableBiometric: () => set({ isBiometricEnabled: false }),
       
       setMaterial3: (enabled: boolean) => set({ useMaterial3: enabled }),
+
+      setIncludePayablesInDisplayedBalance: (enabled: boolean) =>
+        set({ includePayablesInDisplayedBalance: enabled }),
     }),
     {
       name: 'app-settings',
